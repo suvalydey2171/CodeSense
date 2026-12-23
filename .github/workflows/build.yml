@@ -11,3 +11,4 @@ jobs:
           java-version: '25'
           cache: maven
       - run: ./mvnw -B verify
+      - run: python3 -m unittest scripts.test_python_ir_spike
