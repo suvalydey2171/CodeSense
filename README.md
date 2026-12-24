@@ -385,12 +385,20 @@ Priority: a working end-to-end system over implementing every feature at once.
 *Milestone:* analyze a simple Java function and produce a static estimate.
 
 **Current M1 implementation note:** the first Java analyzer supports symbolic
-worst-case time estimates for simple `for` loops, conditionals, independent and
-nested dependent loop bounds, and array-length dimensions. It reports unresolved
+worst-case time estimates for simple `for` loops, arithmetic bounds over known
+dimensions, conditionals, independent and nested dependent loop bounds, and
+array-length dimensions. It reports unresolved
 loops and calls explicitly. See [the M1 guide](docs/m1-static-analyzer.md) for
 build/run instructions and the supported subset. A standard-library-only
 [Python AST adapter spike](scripts/python_ir_spike.py) checks that Python blocks,
 loops, conditionals and calls can use the same IR shape.
+
+**Current M2 implementation note:** the profiler now runs timing and memory
+measurements in separate fresh JVMs over one input-size dimension, writes raw
+CSV results, fits a small set of candidate growth curves, and counts backward
+branches and method calls in a separate ASM-instrumented run. Broader input
+distributions remain future M2 work. See
+[the M2 guide](docs/m2-profiler.md) for a working example.
 
 **M2: Empirical Profiler**
 - Profiler harness (reflection runner, input generators, fresh-JVM execution)

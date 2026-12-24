@@ -18,6 +18,11 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
+            <groupId>io.github.suvalydey2171</groupId>
+            <artifactId>codesense-profiler</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
@@ -39,6 +44,9 @@
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <mainClass>io.github.suvalydey2171.codesense.cli.Main</mainClass>
+                                    <manifestEntries>
+                                        <Premain-Class>io.github.suvalydey2171.codesense.profiler.instrumentation.ProfilerAgent</Premain-Class>
+                                    </manifestEntries>
                                 </transformer>
                             </transformers>
                         </configuration>
