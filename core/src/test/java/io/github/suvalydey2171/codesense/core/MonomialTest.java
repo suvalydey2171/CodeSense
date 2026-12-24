@@ -125,8 +125,10 @@ class MonomialTest {
     @Test
     void formatsPolynomialAndLogarithmicFactors() {
         Monomial value = new Monomial(Map.of(n, 2, m, 1), Map.of(n, 1));
+        Monomial squaredLog = new Monomial(Map.of(), Map.of(n, 2));
 
         assertEquals("m * n^2 * log(n)", value.toString());
+        assertEquals("(log(n))^2", squaredLog.toString());
         assertEquals("1", Monomial.one().toString());
     }
 

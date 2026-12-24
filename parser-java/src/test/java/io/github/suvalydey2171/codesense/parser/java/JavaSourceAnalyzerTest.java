@@ -48,6 +48,24 @@ class JavaSourceAnalyzerTest {
     }
 
     @Test
+    void positiveConstantStepKeepsTheSameBigOClass() {
+        MethodAnalysis result = analyzer.analyze(
+                "class Example { void work(int n) { for (int i=0; i<n; i+=2) {} } }", "work");
+
+        assertEquals("n", result.timeCost().toString());
+        assertEquals(AnalysisStatus.ANALYZED, result.status());
+    }
+
+    @Test
+    void unknownForLoopStartIsNotAcceptedAsAProvenBound() {
+        MethodAnalysis result = analyzer.analyze(
+                "class Example { void work(int n, int start) { for (int i=start; i<n; i++) {} } }", "work");
+
+        assertTrue(result.timeCost().isUnknown());
+        assertEquals(AnalysisStatus.PARTIAL, result.status());
+    }
+
+    @Test
     void conditionalUsesTheMoreExpensiveBranch() {
         MethodAnalysis result = analyzer.analyze("class Example { void work(int n) { if (n > 0) { for (int i=0;i<n;i++) {} } else {} } }", "work");
 
@@ -64,7 +82,7 @@ class JavaSourceAnalyzerTest {
         assertEquals(AnalysisStatus.UNKNOWN, call.status());
         assertEquals("helper", ((Call) call.ir().statements().getFirst()).target());
         assertEquals(AnalysisStatus.PARTIAL, loop.status());
-        assertFalse(loop.notes().isEmpty());
+        assertTrue(loop.notes().getFirst().contains("starts at zero"));
     }
 
     @Test
@@ -72,6 +90,26 @@ class JavaSourceAnalyzerTest {
         MethodAnalysis result = analyzer.analyze("class Example { void work(int[] values) { for (int i=0; i<values.length; i++) {} } }", "work");
 
         assertEquals("values", result.timeCost().toString());
+    }
+
+    @Test
+    void composesMultiplicationInsideTheLoopBound() {
+        MethodAnalysis result = analyzer.analyze(
+                "class Example { void work(int[] values) { for (int i=0; i<values.length * values.length; i++) {} } }",
+                "work");
+
+        assertEquals("values^2", result.timeCost().toString());
+        assertEquals(AnalysisStatus.ANALYZED, result.status());
+    }
+
+    @Test
+    void usesCompoundOuterBoundForDependentInnerLoop() {
+        MethodAnalysis result = analyzer.analyze(
+                "class Example { void work(int n) { for (int i=0; i<n*n; i++) for (int j=0; j<i; j++) {} } }",
+                "work");
+
+        assertEquals("n^4", result.timeCost().toString());
+        assertEquals(AnalysisStatus.ANALYZED, result.status());
     }
 
     @Test

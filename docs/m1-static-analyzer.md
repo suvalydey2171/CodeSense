@@ -13,12 +13,26 @@ symbolic worst-case time bound. The current default treats each method parameter
 as an independent input dimension. An array parameter named `values` therefore
 produces the dimension `values` for `values.length`.
 
-Supported loop bounds include simple `for` loops with a non-negative literal
-start and a parameter-sized upper bound, `i++`, `i--`, positive constant steps,
-and positive constant multiplication such as `i *= 2`. Nested loops whose
-inner bound refers to the outer induction variable are conservatively modeled
-by multiplying their bounds. This gives a safe asymptotic bound for triangular
-loops, such as O(n²).
+## Implemented static-analysis cases
+
+| Source pattern | Result | Notes |
+|---|---|---|
+| `for (i=0; i<n; i++)` | O(n) | `n` is a scalar parameter or a recognized size such as `values.length`. |
+| `for (i=0; i<n; i+=2)` | O(n) | Constant step changes the iteration count, but not the Big-O class. |
+| `for (i=n; i>0; i--)` | O(n) | Decreasing loops use the initialized size as their bound. |
+| `for (i=1; i<n; i*=2)` | O(log n) | Multiplicative update must be a positive constant greater than one. |
+| Bound `n*m` or `values.length * values.length` | O(n*m) or O(values²) | Bound expressions support `+` and `*` over known dimensions. |
+| Nested `i<n`, `j<i` | O(n²) | The inner bound uses the proven outer induction bound. |
+| `if` / `else` | Worst-case branch | Both paths are represented; the more costly path determines the estimate. |
+
+For increasing loops, the start must be a non-negative integer literal. A start
+from another parameter is not currently proven. `while`, `do-while`, enhanced
+`for`, division/subtraction in bounds, variable steps, and unresolved method
+calls do not get guessed bounds. They return PARTIAL or UNKNOWN with an
+explanation. The analysis estimates asymptotic time; constant-factor changes
+such as `i++` to `i+=2` intentionally keep the same O(n) output. Use the
+empirical profiler’s backward-branch counts to observe the smaller iteration
+count.
 
 Branches use worst-case composition. Early exits are retained in the IR but do
 not reduce the worst-case estimate. Unknown loop bounds and unresolved calls

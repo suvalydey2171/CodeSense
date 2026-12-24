@@ -8,6 +8,7 @@ import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.expr.AssignExpr;
 import com.github.javaparser.ast.expr.BinaryExpr;
+import com.github.javaparser.ast.expr.EnclosedExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.IntegerLiteralExpr;
@@ -94,11 +95,16 @@ public final class JavaSourceAnalyzer {
             ForStmt loop = statement.asForStmt();
             Optional<IterationBound> bound = iterationBound(loop, context);
             String induction = inductionVariable(loop);
+            Cost previousSize = induction == null ? null : context.inductionBounds.get(induction);
+            if (induction != null && bound.isPresent() && !bound.orElseThrow().cost().isUnknown()) {
+                context.inductionBounds.put(induction, bound.orElseThrow().cost());
+            }
             Variable previous = induction == null ? null : context.dimensions.get(induction);
             Variable inferred = induction == null ? null : loopDimension(loop, context);
             if (induction != null && inferred != null) context.dimensions.put(induction, inferred);
             Block body = lowerBody(loop.getBody(), context);
             restoreDimension(context, induction, previous);
+            restoreInductionBound(context, induction, previousSize);
             return new Loop(body, bound, hasEarlyExit(loop.getBody(), loop), loopHeader(loop));
         }
         if (statement.isForEachStmt()) {
@@ -161,12 +167,17 @@ public final class JavaSourceAnalyzer {
             ForStmt loop = statement.asForStmt();
             Optional<IterationBound> bound = iterationBound(loop, context);
             String induction = inductionVariable(loop);
+            Cost previousSize = induction == null ? null : context.inductionBounds.get(induction);
+            if (induction != null && bound.isPresent() && !bound.orElseThrow().cost().isUnknown()) {
+                context.inductionBounds.put(induction, bound.orElseThrow().cost());
+            }
             Variable previous = induction == null ? null : context.dimensions.get(induction);
             Variable inferred = induction == null ? null : loopDimension(loop, context);
             if (induction != null && inferred != null) context.dimensions.put(induction, inferred);
             Cost body = costBody(loop.getBody(), context);
             restoreDimension(context, induction, previous);
-            return loopCost(bound, body, "for loop", context);
+            restoreInductionBound(context, induction, previousSize);
+            return loopCost(bound, body, loopBoundDescription(loop), context);
         }
         if (statement.isForEachStmt()) {
             ForEachStmt loop = statement.asForEachStmt();
@@ -265,9 +276,9 @@ public final class JavaSourceAnalyzer {
             Cost logarithm = Cost.of(new Monomial(Map.of(), Map.of(dimension, 1)));
             return Optional.of(new IterationBound(logarithm, IterationBound.Evidence.STATIC));
         }
+        if (initial == null || (increasing && !isNonNegativeLiteral(initial))) return Optional.empty();
         Expression sizeExpression = increasing ? limit : initial;
         Cost count = sizeCost(sizeExpression, context);
-        if (increasing && initial != null && !isNonNegativeLiteral(initial)) return Optional.empty();
         return count.isUnknown() ? Optional.empty()
                 : Optional.of(new IterationBound(count, IterationBound.Evidence.STATIC));
     }
@@ -280,6 +291,21 @@ public final class JavaSourceAnalyzer {
             if (init.isAssignExpr()) return init.asAssignExpr().getTarget().toString();
         }
         return null;
+    }
+
+    private String loopBoundDescription(ForStmt loop) {
+        String variable = inductionVariable(loop);
+        if (variable != null && loop.getInitialization().size() == 1 && loop.getUpdate().size() == 1) {
+            Expression init = loop.getInitialization().get(0);
+            Expression initial = init.isVariableDeclarationExpr()
+                    ? init.asVariableDeclarationExpr().getVariable(0).getInitializer().orElse(null)
+                    : init.isAssignExpr() ? init.asAssignExpr().getValue() : null;
+            if (initial != null && isZeroLiteral(initial)
+                    && updateKind(loop.getUpdate().get(0), variable) == UpdateKind.MULTIPLY) {
+                return "induction variable '" + variable + "' starts at zero and its multiplicative update never advances it";
+            }
+        }
+        return "for loop " + loop;
     }
 
     private Optional<LoopHeader> loopHeader(ForStmt loop) {
@@ -327,8 +353,19 @@ public final class JavaSourceAnalyzer {
         else context.dimensions.put(variable, previous);
     }
 
+    private void restoreInductionBound(Context context, String variable, Cost previous) {
+        if (variable == null) return;
+        if (previous == null) context.inductionBounds.remove(variable);
+        else context.inductionBounds.put(variable, previous);
+    }
+
     private boolean isNonNegativeLiteral(Expression expression) {
         try { return Integer.parseInt(expression.toString()) >= 0; }
+        catch (NumberFormatException ignored) { return false; }
+    }
+
+    private boolean isZeroLiteral(Expression expression) {
+        try { return Integer.parseInt(expression.toString()) == 0; }
         catch (NumberFormatException ignored) { return false; }
     }
 
@@ -341,6 +378,21 @@ public final class JavaSourceAnalyzer {
     private Cost sizeCost(Expression expression, Context context) {
         if (expression == null) return Cost.unknown();
         if (expression.isIntegerLiteralExpr()) return Cost.one();
+        if (expression.isEnclosedExpr()) return sizeCost(expression.asEnclosedExpr().getInner(), context);
+        if (expression.isBinaryExpr()) {
+            BinaryExpr binary = expression.asBinaryExpr();
+            if (binary.getOperator() == BinaryExpr.Operator.MULTIPLY) {
+                return sizeCost(binary.getLeft(), context).multiply(sizeCost(binary.getRight(), context));
+            }
+            if (binary.getOperator() == BinaryExpr.Operator.PLUS) {
+                return sizeCost(binary.getLeft(), context).add(sizeCost(binary.getRight(), context));
+            }
+            return Cost.unknown();
+        }
+        if (expression.isNameExpr()) {
+            Cost inductionBound = context.inductionBounds.get(expression.asNameExpr().getNameAsString());
+            if (inductionBound != null) return inductionBound;
+        }
         Variable dimension = dimension(expression, context);
         return dimension == null ? Cost.unknown() : Cost.of(new Monomial(Map.of(dimension, 1), Map.of()));
     }
@@ -433,6 +485,7 @@ public final class JavaSourceAnalyzer {
 
     private static final class Context {
         private final Map<String, Variable> dimensions = new HashMap<>();
+        private final Map<String, Cost> inductionBounds = new HashMap<>();
         private final List<String> notes = new ArrayList<>();
         private boolean partial;
         private boolean recognizedStructure;

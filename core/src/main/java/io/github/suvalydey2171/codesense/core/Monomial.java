@@ -132,8 +132,10 @@ public final class Monomial {
     public String toString() {
         java.util.List<String> factors = new java.util.ArrayList<>();
         variablePowers.forEach((variable, exponent) -> factors.add(formatFactor(variable.name(), exponent)));
-        logarithmPowers.forEach((variable, exponent) ->
-                factors.add(formatFactor("log(" + variable.name() + ")", exponent)));
+        logarithmPowers.forEach((variable, exponent) -> {
+            String logarithm = "log(" + variable.name() + ")";
+            factors.add(exponent == 1 ? logarithm : "(" + logarithm + ")^" + exponent);
+        });
         return factors.isEmpty() ? "1" : String.join(" * ", factors);
     }
 
