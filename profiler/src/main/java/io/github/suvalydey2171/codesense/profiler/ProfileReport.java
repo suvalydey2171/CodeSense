@@ -8,8 +8,12 @@ import java.util.Objects;
 public record ProfileReport(String className, String methodName, List<Measurement> measurements,
                             CurveFitter.Fit fit, String javaVersion, String os,
                             int availableProcessors, long maxHeapBytes, List<String> jvmArguments,
-                            long seed, Instant createdAt) {
+                            long seed, Instant createdAt, ProfileRequest request,
+                            CurveFitter.Fit branchFit, CurveFitter.Fit allocationFit,
+                            java.util.Map<Integer, LibrarySample> library) {
+    public record LibrarySample(long estimatedWork, String receivers, boolean dominated) { }
     public ProfileReport {
+        library = java.util.Map.copyOf(library);
         Objects.requireNonNull(className, "className");
         Objects.requireNonNull(methodName, "methodName");
         measurements = List.copyOf(Objects.requireNonNull(measurements, "measurements"));

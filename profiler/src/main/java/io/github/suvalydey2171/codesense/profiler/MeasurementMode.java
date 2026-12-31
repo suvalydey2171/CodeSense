@@ -4,5 +4,6 @@ package io.github.suvalydey2171.codesense.profiler;
 public enum MeasurementMode {
     TIMING,
     MEMORY,
+    HEAP,
     COUNTS
 }

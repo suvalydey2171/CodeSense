@@ -37,14 +37,19 @@ public final class Monomial {
 
     /**
      * Returns whether this monomial asymptotically dominates {@code other}.
-     * Dimensions are treated as independent positive integers. A monomial
-     * dominates another when every polynomial and logarithmic exponent is at
-     * least as large. For example, n*m dominates n, while n does not dominate m.
+     * Dimensions are treated as independent positive integers. The comparison
+     * checks polynomial powers first and logarithmic powers on ties,
+     * independently for each dimension. Thus n dominates (log(n))^2 but not log(m).
      */
     public boolean dominates(Monomial other) {
         Objects.requireNonNull(other, "other");
-        return exponentsAtLeast(variablePowers, other.variablePowers)
-                && exponentsAtLeast(logarithmPowers, other.logarithmPowers);
+        if (!exponentsAtLeast(variablePowers, other.variablePowers)) return false;
+        for (var entry : other.logarithmPowers.entrySet()) {
+            Variable variable = entry.getKey();
+            if (variablePowers.getOrDefault(variable, 0) > other.variablePowers.getOrDefault(variable, 0)) continue;
+            if (logarithmPowers.getOrDefault(variable, 0) < entry.getValue()) return false;
+        }
+        return true;
     }
 
     /** Replaces variables using monomial expressions; unmapped variables stay unchanged. */

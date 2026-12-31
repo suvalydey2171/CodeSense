@@ -6,9 +6,12 @@ import com.github.javaparser.ParserConfiguration;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.MethodDeclaration;
+import com.github.javaparser.ast.body.VariableDeclarator;
+import com.github.javaparser.ast.expr.ArrayCreationExpr;
+import com.github.javaparser.ast.expr.LambdaExpr;
+import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.ast.expr.AssignExpr;
 import com.github.javaparser.ast.expr.BinaryExpr;
-import com.github.javaparser.ast.expr.EnclosedExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.IntegerLiteralExpr;
@@ -17,6 +20,7 @@ import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.UnaryExpr;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.stmt.BreakStmt;
+import com.github.javaparser.ast.stmt.ContinueStmt;
 import com.github.javaparser.ast.stmt.DoStmt;
 import com.github.javaparser.ast.stmt.ExpressionStmt;
 import com.github.javaparser.ast.stmt.ForStmt;
@@ -47,6 +51,12 @@ import java.util.Optional;
 
 /** Parses Java source and estimates a deliberately small, explainable subset. */
 public final class JavaSourceAnalyzer {
+    private final boolean extended;
+
+    public JavaSourceAnalyzer() { this(false); }
+
+    public JavaSourceAnalyzer(boolean extended) { this.extended = extended; }
+
     public MethodAnalysis analyze(Path sourceFile, String methodName) throws Exception {
         return analyze(java.nio.file.Files.readString(sourceFile), methodName);
     }
@@ -68,27 +78,73 @@ public final class JavaSourceAnalyzer {
             throw new IllegalArgumentException("Method name '" + methodName + "' is overloaded; choose an unambiguous name for now");
         }
 
-        MethodDeclaration method = matches.getFirst();
+        return summarize(matches.getFirst(), new java.util.HashSet<>(), new HashMap<>());
+    }
+
+    private MethodAnalysis summarize(MethodDeclaration method, java.util.Set<MethodDeclaration> active,
+                                     Map<MethodDeclaration, MethodAnalysis> summaries) {
+        String methodName = method.getNameAsString();
         Context context = new Context();
+        context.method = method;
+        context.active = active;
+        context.summaries = summaries;
+        active.add(method);
         method.getParameters().forEach(parameter -> context.dimensions.put(parameter.getNameAsString(),
                 new Variable(parameter.getNameAsString())));
         BlockStmt body = method.getBody().orElseThrow();
         Block ir = lowerBlock(body, context);
-        Cost cost = costBlock(body, context);
+        context.assigned.clear();
+        if (extended) context.notes.addAll(Patterns.findings(method));
+        Optional<Patterns.Bound> pattern = extended ? Patterns.bound(method, context.notes) : Optional.empty();
+        Cost cost = pattern.map(Patterns.Bound::time).orElseGet(() -> costBlock(body, context));
+        Cost space = pattern.map(Patterns.Bound::space).orElse(context.space);
+        if (extended && returnsLocalBuffer(body)) {
+            space = Cost.unknown();
+            context.notes.add("Returned array may be output storage. Auxiliary space is unresolved.");
+        }
+        if (extended && Patterns.hasStringGrowth(method)) {
+            if (Patterns.literalAppendLoop(body) && !cost.isUnknown()) {
+                // Each append copies the previous prefix. Only the current and next prefix coexist.
+                space = cost;
+                cost = cost.multiply(cost);
+                context.notes.add("Fixed-size append copies a growing prefix. Total copying is quadratic in the iteration count.");
+            } else {
+                context.partial("String growth per iteration is unresolved.");
+                cost = Cost.unknown();
+            }
+        }
         AnalysisStatus status = cost.isUnknown()
                 ? (context.recognizedStructure ? AnalysisStatus.PARTIAL : AnalysisStatus.UNKNOWN)
                 : context.partial ? AnalysisStatus.PARTIAL : AnalysisStatus.ANALYZED;
-        return new MethodAnalysis(methodName, method.getDeclarationAsString(false, false, false),
-                cost, status, context.notes, ir);
+        MethodAnalysis result = new MethodAnalysis(methodName, method.getDeclarationAsString(false, false, false),
+                cost, status, context.notes, ir, !extended || cost.isUnknown() ? Cost.unknown() : space);
+        active.remove(method);
+        summaries.put(method, result);
+        return result;
+    }
+
+    private boolean returnsLocalBuffer(BlockStmt body) {
+        var buffers = new java.util.HashSet<String>();
+        for (var array : body.findAll(ArrayCreationExpr.class)) {
+            array.findAncestor(VariableDeclarator.class).ifPresent(v -> buffers.add(v.getNameAsString()));
+            array.findAncestor(AssignExpr.class).ifPresent(a -> buffers.add(a.getTarget().toString()));
+        }
+        return !buffers.isEmpty() && body.findAll(ReturnStmt.class).stream()
+                .anyMatch(r -> r.getExpression().filter(Expression::isNameExpr)
+                        .map(e -> buffers.contains(e.asNameExpr().getNameAsString())).orElse(false));
     }
 
     private Block lowerBlock(BlockStmt source, Context context) {
         List<io.github.suvalydey2171.codesense.core.ir.Statement> statements = new ArrayList<>();
-        for (Statement statement : source.getStatements()) statements.add(lowerStatement(statement, context));
+        for (Statement statement : source.getStatements()) {
+            statements.add(lowerStatement(statement, context));
+            trackAssignment(statement, context);
+        }
         return new Block(statements);
     }
 
     private io.github.suvalydey2171.codesense.core.ir.Statement lowerStatement(Statement statement, Context context) {
+        if (statement.isLabeledStmt()) return lowerStatement(statement.asLabeledStmt().getStatement(), context);
         if (statement.isBlockStmt()) return lowerBlock(statement.asBlockStmt(), context);
         if (statement.isForStmt()) {
             context.recognizedStructure = true;
@@ -97,7 +153,7 @@ public final class JavaSourceAnalyzer {
             String induction = inductionVariable(loop);
             Cost previousSize = induction == null ? null : context.inductionBounds.get(induction);
             if (induction != null && bound.isPresent() && !bound.orElseThrow().cost().isUnknown()) {
-                context.inductionBounds.put(induction, bound.orElseThrow().cost());
+                context.inductionBounds.put(induction, counterRange(loop, induction, bound.orElseThrow().cost(), context));
             }
             Variable previous = induction == null ? null : context.dimensions.get(induction);
             Variable inferred = induction == null ? null : loopDimension(loop, context);
@@ -110,12 +166,12 @@ public final class JavaSourceAnalyzer {
         if (statement.isForEachStmt()) {
             ForEachStmt loop = statement.asForEachStmt();
             context.recognizedStructure = true;
-            return new Loop(lowerBody(loop.getBody(), context), Optional.empty(), hasEarlyExit(loop.getBody(), loop));
+            return new Loop(lowerBody(loop.getBody(), context), arrayBound(loop, context), hasEarlyExit(loop.getBody(), loop));
         }
         if (statement.isWhileStmt()) {
             context.recognizedStructure = true;
             WhileStmt loop = statement.asWhileStmt();
-            Optional<IterationBound> bound = whileBound();
+            Optional<IterationBound> bound = increasingWhile(loop, context);
             return new Loop(lowerBody(loop.getBody(), context), bound, hasEarlyExit(loop.getBody(), loop));
         }
         if (statement.isDoStmt()) {
@@ -156,11 +212,38 @@ public final class JavaSourceAnalyzer {
 
     private Cost costBlock(BlockStmt block, Context context) {
         Cost total = Cost.sumOf(List.of());
-        for (Statement statement : block.getStatements()) total = total.add(costStatement(statement, context));
+        for (Statement statement : block.getStatements()) {
+            total = total.add(costStatement(statement, context));
+            trackAssignment(statement, context);
+        }
         return total;
     }
 
+    // A straight-line assignment updates the size for subsequent statements, never its own RHS.
+    private void trackAssignment(Statement statement, Context context) {
+        if (statement.getParentNode().orElse(null) != context.method.getBody().orElseThrow()) return;
+        for (var parameter : context.method.getParameters()) {
+            String name = parameter.getNameAsString();
+            if (!changesInBody(statement, name)) continue;
+            Cost next = Cost.unknown();
+            if (parameter.getType().isPrimitiveType() && statement.isExpressionStmt()
+                    && statement.asExpressionStmt().getExpression() instanceof AssignExpr assignment
+                    && assignment.getTarget().toString().equals(name)) {
+                Cost rhs = sizeCost(assignment.getValue(), context);
+                Cost old = sizeCost(assignment.getTarget(), context);
+                next = switch (assignment.getOperator()) {
+                    case ASSIGN -> rhs;
+                    case MULTIPLY -> old.multiply(rhs);
+                    case PLUS -> old.add(rhs);
+                    default -> Cost.unknown();
+                };
+            }
+            context.assigned.put(name, next);
+        }
+    }
+
     private Cost costStatement(Statement statement, Context context) {
+        if (statement.isLabeledStmt()) return costStatement(statement.asLabeledStmt().getStatement(), context);
         if (statement.isBlockStmt()) return costBlock(statement.asBlockStmt(), context);
         if (statement.isForStmt()) {
             context.recognizedStructure = true;
@@ -169,7 +252,7 @@ public final class JavaSourceAnalyzer {
             String induction = inductionVariable(loop);
             Cost previousSize = induction == null ? null : context.inductionBounds.get(induction);
             if (induction != null && bound.isPresent() && !bound.orElseThrow().cost().isUnknown()) {
-                context.inductionBounds.put(induction, bound.orElseThrow().cost());
+                context.inductionBounds.put(induction, counterRange(loop, induction, bound.orElseThrow().cost(), context));
             }
             Variable previous = induction == null ? null : context.dimensions.get(induction);
             Variable inferred = induction == null ? null : loopDimension(loop, context);
@@ -182,6 +265,8 @@ public final class JavaSourceAnalyzer {
         if (statement.isForEachStmt()) {
             ForEachStmt loop = statement.asForEachStmt();
             context.recognizedStructure = true;
+            if (extended) return loopCost(arrayBound(loop, context), costBody(loop.getBody(), context),
+                    "enhanced for loop", context);
             costBody(loop.getBody(), context);
             context.partial("Could not establish an iteration bound for enhanced for loop");
             return Cost.unknown();
@@ -189,7 +274,7 @@ public final class JavaSourceAnalyzer {
         if (statement.isWhileStmt()) {
             context.recognizedStructure = true;
             WhileStmt loop = statement.asWhileStmt();
-            return loopCost(whileBound(),
+            return loopCost(increasingWhile(loop, context),
                     costBody(loop.getBody(), context), "while loop", context);
         }
         if (statement.isDoStmt()) {
@@ -201,13 +286,17 @@ public final class JavaSourceAnalyzer {
         if (statement.isIfStmt()) {
             context.recognizedStructure = true;
             IfStmt branch = statement.asIfStmt();
-            if (branch.getCondition().findFirst(MethodCallExpr.class).isPresent()) {
+            if (!extended && branch.getCondition().findFirst(MethodCallExpr.class).isPresent()) {
                 context.partial("Call cost in condition is unresolved: " + branch.getCondition());
                 return Cost.unknown();
             }
             Cost thenCost = costStatement(branch.getThenStmt(), context);
             Cost elseCost = branch.getElseStmt().map(s -> costStatement(s, context)).orElse(Cost.one());
-            return thenCost.max(elseCost);
+            Cost arms = thenCost.max(elseCost);
+            return extended ? arms.add(calls(branch.getCondition(), context)) : arms;
+        }
+        if (extended && (statement.isReturnStmt() || statement.isExpressionStmt())) {
+            return calls(statement, context);
         }
         if (statement.isExpressionStmt() && statement.asExpressionStmt().getExpression().findFirst(MethodCallExpr.class).isPresent()) {
             context.partial("Call cost is unresolved: " + statement.asExpressionStmt().getExpression());
@@ -222,13 +311,74 @@ public final class JavaSourceAnalyzer {
             context.partial("Return call cost is unresolved: " + statement);
             return Cost.unknown();
         }
-        if (statement.isSwitchStmt() || statement.isTryStmt() || statement.isSynchronizedStmt()) {
+        if (!statement.isExpressionStmt() && !statement.isReturnStmt() && !statement.isBreakStmt()
+                && !statement.isContinueStmt() && !statement.isEmptyStmt()) {
             context.partial("Control-flow construct is not modeled: " + statement.getClass().getSimpleName());
             return Cost.unknown();
         }
         // Declarations, assignments, returns, and simple control transfers are O(1).
         context.recognizedStructure = true;
         return Cost.one();
+    }
+
+    private Cost calls(Node node, Context context) {
+        Cost total = Cost.one();
+        if (node.findFirst(ObjectCreationExpr.class).isPresent() || node.findFirst(LambdaExpr.class).isPresent()) {
+            context.partial("Constructor or lambda work is unresolved.");
+            return Cost.unknown();
+        }
+        for (var array : node.findAll(ArrayCreationExpr.class)) {
+            Cost cells = Cost.one();
+            for (var level : array.getLevels()) {
+                if (level.getDimension().isEmpty()) break;
+                cells = cells.multiply(sizeCost(level.getDimension().get(), context));
+            }
+            total = total.add(cells);
+            // No escape analysis for repeated allocations or returned output buffers.
+            if (Patterns.insideLoop(array) || array.findAncestor(ReturnStmt.class).isPresent())
+                context.space = Cost.unknown();
+            else context.space = context.space.add(cells);
+            if (cells.isUnknown()) context.partial("Unresolved allocation size: " + array);
+        }
+        for (MethodCallExpr call : node.findAll(MethodCallExpr.class)) {
+            Cost cost = resolve(call, context);
+            if (cost.isUnknown()) context.partial("Unresolved call or cycle: " + call);
+            total = total.add(cost);
+        }
+        return total;
+    }
+
+    private Cost resolve(MethodCallExpr call, Context context) {
+        if (call.getScope().isPresent() && !call.getScope().get().isThisExpr()) {
+            Cost model = Patterns.library(call, context.method, context.notes);
+            if (call.getNameAsString().equals("sort") && !model.isUnknown()) {
+                context.space = context.space.add(sizeCost(call.getArgument(0), context));
+            }
+            return model;
+        }
+        var matches = context.method.getParentNode().orElseThrow().getChildNodes().stream()
+                .filter(MethodDeclaration.class::isInstance).map(MethodDeclaration.class::cast)
+                .filter(m -> m.getName().equals(call.getName()) && m.getBody().isPresent()
+                        && m.getParameters().size() == call.getArguments().size()).toList();
+        if (matches.size() != 1 || context.active.contains(matches.getFirst())) return Cost.unknown();
+        MethodDeclaration target = matches.getFirst();
+        MethodAnalysis summary = context.summaries.get(target);
+        if (summary == null) summary = summarize(target, context.active, context.summaries);
+        String edge = context.method.getNameAsString() + " -> " + target.getNameAsString() + " [" + summary.timeCost() + "]";
+        if (!context.notes.contains(edge)) context.notes.add(edge);
+        for (String note : summary.notes()) if (!context.notes.contains(note)) context.notes.add(note);
+        Map<Variable, Monomial> mapping = new HashMap<>();
+        for (int i = 0; i < call.getArguments().size(); i++) {
+            Cost arg = sizeCost(call.getArgument(i), context);
+            if (arg.terms().size() != 1) return Cost.unknown();
+            mapping.put(new Variable(target.getParameter(i).getNameAsString()), arg.terms().getFirst());
+        }
+        try {
+            context.space = context.space.add(summary.auxiliarySpace().substitute(mapping));
+            return summary.timeCost().add(Cost.one()).substitute(mapping);
+        } catch (IllegalArgumentException unsupported) {
+            return Cost.unknown();
+        }
     }
 
     private Cost costBody(Statement body, Context context) {
@@ -244,13 +394,27 @@ public final class JavaSourceAnalyzer {
         return bound.orElseThrow().cost().multiply(body.add(Cost.one())).add(Cost.one());
     }
 
+    // A doubling counter takes log(n) steps but its value can still approach n.
+    private Cost counterRange(ForStmt loop, String variable, Cost iterations, Context context) {
+        if (updateKind(loop.getUpdate().get(0), variable) != UpdateKind.MULTIPLY) return iterations;
+        BinaryExpr comparison = loop.getCompare().orElseThrow().asBinaryExpr();
+        return sizeCost(comparison.getLeft().toString().equals(variable)
+                ? comparison.getRight() : comparison.getLeft(), context);
+    }
+
+    private boolean changesInBody(Node body, String name) {
+        return body.findAll(AssignExpr.class).stream().anyMatch(a -> a.getTarget().toString().equals(name))
+                || body.findAll(UnaryExpr.class).stream().anyMatch(u -> updateKind(u, name) != UpdateKind.NONE);
+    }
+
     private Optional<IterationBound> iterationBound(ForStmt loop, Context context) {
+        if (loop.getInitialization().size() != 1) return Optional.empty();
         Expression initial = null;
         String variable = inductionVariable(loop);
         for (Expression init : loop.getInitialization()) {
             if (init.isVariableDeclarationExpr() && init.asVariableDeclarationExpr().getVariables().size() == 1) {
                 initial = init.asVariableDeclarationExpr().getVariable(0).getInitializer().orElse(null);
-            } else if (init.isAssignExpr()) initial = init.asAssignExpr().getValue();
+            } else if (init.isAssignExpr() && init.asAssignExpr().getOperator() == AssignExpr.Operator.ASSIGN) initial = init.asAssignExpr().getValue();
         }
         if (variable == null || loop.getCompare().isEmpty() || loop.getUpdate().size() != 1) return Optional.empty();
         Expression condition = loop.getCompare().orElseThrow();
@@ -260,6 +424,9 @@ public final class JavaSourceAnalyzer {
         boolean variableRight = compare.getRight().toString().equals(variable);
         if (variableLeft == variableRight) return Optional.empty();
         Expression limit = variableLeft ? compare.getRight() : compare.getLeft();
+        if (changesInBody(loop.getBody(), variable) || limit.findAll(NameExpr.class).stream()
+                .anyMatch(name -> name.getNameAsString().equals(variable)
+                        || changesInBody(loop.getBody(), name.getNameAsString()))) return Optional.empty();
         BinaryExpr.Operator operator = variableLeft ? compare.getOperator() : reverse(compare.getOperator());
         boolean increasing = operator == BinaryExpr.Operator.LESS || operator == BinaryExpr.Operator.LESS_EQUALS;
         boolean decreasing = operator == BinaryExpr.Operator.GREATER || operator == BinaryExpr.Operator.GREATER_EQUALS;
@@ -271,12 +438,22 @@ public final class JavaSourceAnalyzer {
 
         if (kind == UpdateKind.MULTIPLY) {
             if (!increasing || initial == null || !isPositiveLiteral(initial)) return Optional.empty();
+            if (limit.isNameExpr() && context.assigned.containsKey(limit.asNameExpr().getNameAsString())) {
+                Cost assigned = sizeCost(limit, context);
+                if (assigned.terms().size() != 1) return Optional.empty();
+                var term = assigned.terms().getFirst();
+                if (term.variablePowers().isEmpty()) return Optional.of(new IterationBound(Cost.one(), IterationBound.Evidence.STATIC));
+                if (term.variablePowers().size() != 1) return Optional.empty();
+                Cost log = Cost.of(new Monomial(Map.of(), Map.of(term.variablePowers().firstKey(), 1)));
+                return Optional.of(new IterationBound(log, IterationBound.Evidence.STATIC));
+            }
             Variable dimension = dimension(limit, context);
             if (dimension == null) return Optional.empty();
             Cost logarithm = Cost.of(new Monomial(Map.of(), Map.of(dimension, 1)));
             return Optional.of(new IterationBound(logarithm, IterationBound.Evidence.STATIC));
         }
         if (initial == null || (increasing && !isNonNegativeLiteral(initial))) return Optional.empty();
+        if (decreasing && sizeCost(limit, context).isUnknown()) return Optional.empty();
         Expression sizeExpression = increasing ? limit : initial;
         Cost count = sizeCost(sizeExpression, context);
         return count.isUnknown() ? Optional.empty()
@@ -302,10 +479,11 @@ public final class JavaSourceAnalyzer {
                     : init.isAssignExpr() ? init.asAssignExpr().getValue() : null;
             if (initial != null && isZeroLiteral(initial)
                     && updateKind(loop.getUpdate().get(0), variable) == UpdateKind.MULTIPLY) {
-                return "induction variable '" + variable + "' starts at zero and its multiplicative update never advances it";
+                return "for loop: counter '" + variable + "' starts at zero and its multiplicative update never advances it";
             }
         }
-        return "for loop " + loop;
+        return "for loop" + loop.getBegin().map(p -> " on line " + p.line).orElse("")
+                + " (check the initializer, update, and whether the counter or bound changes in the body)";
     }
 
     private Optional<LoopHeader> loopHeader(ForStmt loop) {
@@ -369,6 +547,39 @@ public final class JavaSourceAnalyzer {
         catch (NumberFormatException ignored) { return false; }
     }
 
+    private Optional<IterationBound> arrayBound(ForEachStmt loop, Context context) {
+        if (!extended || !loop.getIterable().isNameExpr()) return Optional.empty();
+        String name = loop.getIterable().asNameExpr().getNameAsString();
+        if (context.method.getParameters().stream().noneMatch(p -> p.getType().isArrayType()
+                && p.getNameAsString().equals(name))) return Optional.empty();
+        return Optional.of(new IterationBound(sizeCost(loop.getIterable(), context), IterationBound.Evidence.STATIC));
+    }
+
+    // Require an adjacent literal initialization and an unconditional final increment.
+    private Optional<IterationBound> increasingWhile(WhileStmt loop, Context context) {
+        if (!extended || !(loop.getParentNode().orElse(null) instanceof BlockStmt parent)
+                || !(loop.getCondition() instanceof BinaryExpr condition)
+                || condition.getOperator() != BinaryExpr.Operator.LESS || !condition.getLeft().isNameExpr()
+                || !loop.getBody().isBlockStmt()) return Optional.empty();
+        int index = parent.getStatements().indexOf(loop);
+        if (index < 1 || !parent.getStatement(index - 1).isExpressionStmt()) return Optional.empty();
+        Expression init = parent.getStatement(index - 1).asExpressionStmt().getExpression();
+        String name = condition.getLeft().asNameExpr().getNameAsString();
+        if (!init.isVariableDeclarationExpr() || init.asVariableDeclarationExpr().getVariables().stream()
+                .noneMatch(v -> v.getNameAsString().equals(name) && v.getInitializer().filter(this::isZeroLiteral).isPresent())
+                || changesInBody(init, name)) return Optional.empty();
+        BlockStmt body = loop.getBody().asBlockStmt().clone();
+        if (body.getStatements().isEmpty() || body.findFirst(ContinueStmt.class).isPresent())
+            return Optional.empty();
+        Statement last = body.getStatements().remove(body.getStatements().size() - 1);
+        if (!last.isExpressionStmt() || updateKind(last.asExpressionStmt().getExpression(), name) != UpdateKind.INCREMENT
+                || changesInBody(body, name) || condition.getRight().findAll(NameExpr.class).stream()
+                .anyMatch(n -> n.getNameAsString().equals(name) || changesInBody(body, n.getNameAsString())))
+            return Optional.empty();
+        Cost limit = sizeCost(condition.getRight(), context);
+        return limit.isUnknown() ? Optional.empty() : Optional.of(new IterationBound(limit, IterationBound.Evidence.STATIC));
+    }
+
     private Optional<IterationBound> whileBound() {
         // Without proving the induction variable's value before this statement,
         // a matching condition and increment alone are not a sound bound.
@@ -392,6 +603,8 @@ public final class JavaSourceAnalyzer {
         if (expression.isNameExpr()) {
             Cost inductionBound = context.inductionBounds.get(expression.asNameExpr().getNameAsString());
             if (inductionBound != null) return inductionBound;
+            Cost assigned = context.assigned.get(expression.asNameExpr().getNameAsString());
+            if (assigned != null) return assigned;
         }
         Variable dimension = dimension(expression, context);
         return dimension == null ? Cost.unknown() : Cost.of(new Monomial(Map.of(dimension, 1), Map.of()));
@@ -408,7 +621,7 @@ public final class JavaSourceAnalyzer {
         if (expression.isMethodCallExpr()) {
             MethodCallExpr call = expression.asMethodCallExpr();
             if ((call.getNameAsString().equals("size") || call.getNameAsString().equals("length"))
-                    && call.getScope().isPresent() && call.getScope().orElseThrow().isNameExpr()) {
+                    && call.getArguments().isEmpty() && call.getScope().isPresent() && call.getScope().orElseThrow().isNameExpr()) {
                 return context.dimensions.get(call.getScope().orElseThrow().asNameExpr().getNameAsString());
             }
         }
@@ -484,8 +697,13 @@ public final class JavaSourceAnalyzer {
     private enum UpdateKind { NONE, INCREMENT, DECREMENT, MULTIPLY }
 
     private static final class Context {
+        private Cost space = Cost.one();
+        private MethodDeclaration method;
+        private java.util.Set<MethodDeclaration> active;
+        private Map<MethodDeclaration, MethodAnalysis> summaries;
         private final Map<String, Variable> dimensions = new HashMap<>();
         private final Map<String, Cost> inductionBounds = new HashMap<>();
+        private final Map<String, Cost> assigned = new HashMap<>();
         private final List<String> notes = new ArrayList<>();
         private boolean partial;
         private boolean recognizedStructure;

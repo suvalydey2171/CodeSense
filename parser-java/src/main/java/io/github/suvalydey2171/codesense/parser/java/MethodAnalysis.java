@@ -8,7 +8,7 @@ import java.util.Objects;
 
 /** Static result and translated IR for a Java method. */
 public record MethodAnalysis(String methodName, String signature, Cost timeCost,
-                             AnalysisStatus status, List<String> notes, Block ir) {
+                             AnalysisStatus status, List<String> notes, Block ir, Cost auxiliarySpace) {
     public MethodAnalysis {
         Objects.requireNonNull(methodName, "methodName");
         Objects.requireNonNull(signature, "signature");
@@ -16,5 +16,6 @@ public record MethodAnalysis(String methodName, String signature, Cost timeCost,
         Objects.requireNonNull(status, "status");
         notes = List.copyOf(Objects.requireNonNull(notes, "notes"));
         Objects.requireNonNull(ir, "ir");
+        Objects.requireNonNull(auxiliarySpace, "auxiliarySpace");
     }
 }

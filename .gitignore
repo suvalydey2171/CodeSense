@@ -28,3 +28,6 @@ __pycache__/
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# Default profiler report
+/profile-results.csv

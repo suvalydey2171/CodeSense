@@ -46,7 +46,26 @@ public final class ProfilerAgent {
                             public void visitMethodInsn(int opcode, String owner, String methodName,
                                                         String methodDescriptor, boolean isInterface) {
                                 super.visitMethodInsn(Opcodes.INVOKESTATIC, COUNTER, "methodCall", "()V", false);
+                                // Duplicate the receiver beneath one category-1 argument.
+                                if (owner.startsWith("java/util/") && (opcode == Opcodes.INVOKEVIRTUAL || opcode == Opcodes.INVOKEINTERFACE)
+                                        && (methodName.equals("contains") || methodName.equals("get") || methodName.equals("containsKey"))
+                                        && (methodDescriptor.startsWith("(Ljava/lang/Object;)") || methodDescriptor.startsWith("(I)"))) {
+                                    super.visitInsn(Opcodes.DUP2);
+                                    super.visitInsn(Opcodes.POP);
+                                    recordReceiver(methodName);
+                                } else if (opcode == Opcodes.INVOKESTATIC && methodName.equals("sort")
+                                        && (owner.equals("java/util/Arrays") || owner.equals("java/util/Collections"))
+                                        && org.objectweb.asm.Type.getArgumentTypes(methodDescriptor).length == 1) {
+                                    super.visitInsn(Opcodes.DUP);
+                                    recordReceiver("sort");
+                                }
                                 super.visitMethodInsn(opcode, owner, methodName, methodDescriptor, isInterface);
+                            }
+
+                            private void recordReceiver(String operation) {
+                                super.visitLdcInsn(operation);
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC, COUNTER, "observe",
+                                        "(Ljava/lang/Object;Ljava/lang/String;)V", false);
                             }
 
                             @Override
