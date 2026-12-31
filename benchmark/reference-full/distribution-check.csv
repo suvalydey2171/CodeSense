@@ -1,0 +1,45 @@
+family,method,distribution,expected,estimate,confidence,timing,branches,library_dominated
+point,point2,random,O(1),O(1),INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,false
+point,point2,sorted,O(1),O(1),INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,false
+constantLoop,constantLoop2,random,O(1),O(1),INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,false
+constantLoop,constantLoop2,sorted,O(1),O(1),INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,false
+scan,scan2,random,O(n),O(n),MODERATE EVIDENCE,INCONCLUSIVE,O(n),false
+scan,scan2,sorted,O(n),O(n),MODERATE EVIDENCE,INCONCLUSIVE,O(n),false
+reverse,reverse2,random,O(n),O(n),MODERATE EVIDENCE,INCONCLUSIVE,O(n),false
+reverse,reverse2,sorted,O(n),O(n),MODERATE EVIDENCE,INCONCLUSIVE,O(n),false
+search,search2,random,O(n),O(n),MODERATE EVIDENCE,INCONCLUSIVE,O(n),false
+search,search2,sorted,O(n),O(n),MODERATE EVIDENCE,INCONCLUSIVE,O(n),false
+jump,jump2,random,O(log n),O(log n),MODERATE EVIDENCE,INCONCLUSIVE,O(log n),false
+jump,jump2,sorted,O(log n),O(log n),MODERATE EVIDENCE,INCONCLUSIVE,O(log n),false
+pairs,pairs2,random,O(n^2),O(n^2),MODERATE EVIDENCE,INCONCLUSIVE,O(n^2),false
+pairs,pairs2,sorted,O(n^2),O(n^2),MODERATE EVIDENCE,INCONCLUSIVE,O(n^2),false
+triangle,triangle2,random,O(n^2),O(n^2),LOW CONFIDENCE,O(n^3),O(n^2),false
+triangle,triangle2,sorted,O(n^2),O(n^2),MODERATE EVIDENCE,INCONCLUSIVE,O(n^2),false
+mixed,mixed2,random,O(n log n),O(n log n),MODERATE EVIDENCE,INCONCLUSIVE,O(n log n),false
+mixed,mixed2,sorted,O(n log n),O(n log n),MODERATE EVIDENCE,INCONCLUSIVE,O(n log n),false
+triples,triples2,random,O(n^3),O(n^3),MODERATE EVIDENCE,INCONCLUSIVE,O(n^3),false
+triples,triples2,sorted,O(n^3),O(n^3),MODERATE EVIDENCE,INCONCLUSIVE,O(n^3),false
+membership,membership2,random,O(n^2),O(n^2),LOW CONFIDENCE,O(n),O(n),true
+membership,membership2,sorted,O(n^2),O(n^2),LOW CONFIDENCE,O(n),O(n),true
+sort,sort2,random,O(n log n),O(n log n),LOW CONFIDENCE,O(log n),INCONCLUSIVE,true
+sort,sort2,sorted,O(n log n),O(n log n),INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,true
+window,window2,random,O(n),O(n),LOW CONFIDENCE,INCONCLUSIVE,O(n log n),false
+window,window2,sorted,O(n),O(n),STRONG EVIDENCE,O(n),O(n),false
+converge,converge2,random,O(n),O(n),MODERATE EVIDENCE,INCONCLUSIVE,O(n),false
+converge,converge2,sorted,O(n),O(n),MODERATE EVIDENCE,INCONCLUSIVE,O(n),false
+stack,stack2,random,O(n),O(n),STRONG EVIDENCE,O(n),O(n),false
+stack,stack2,sorted,O(n),O(n),STRONG EVIDENCE,O(n),O(n),false
+whileScan,whileScan2,random,O(n),O(n),MODERATE EVIDENCE,INCONCLUSIVE,O(n),false
+whileScan,whileScan2,sorted,O(n),O(n),MODERATE EVIDENCE,INCONCLUSIVE,O(n),false
+dynamic,dynamic2,random,O(n),INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,O(n),false
+dynamic,dynamic2,sorted,O(n),INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,O(n),false
+histogram,histogram,random,O(n),O(n),MODERATE EVIDENCE,INCONCLUSIVE,O(n),false
+histogram,histogram,sorted,O(n),O(n),MODERATE EVIDENCE,INCONCLUSIVE,O(n),false
+rotation,rotate,random,O(n),O(n),MODERATE EVIDENCE,INCONCLUSIVE,O(n),false
+rotation,rotate,sorted,O(n),O(n),MODERATE EVIDENCE,INCONCLUSIVE,O(n),false
+evaluation,polynomial,random,O(n^2),O(n^2),STRONG EVIDENCE,O(n^2),O(n^2),false
+evaluation,polynomial,sorted,O(n^2),O(n^2),STRONG EVIDENCE,O(n^2),O(n^2),false
+ends,endpoints,random,O(1),O(1),INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,false
+ends,endpoints,sorted,O(1),O(1),INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,false
+selection,selection,random,O(n^2),O(n^2),LOW CONFIDENCE,O(n^2),O(n^2),false
+selection,selection,sorted,O(n^2),INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,O(n^2),false

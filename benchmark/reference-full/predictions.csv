@@ -1,0 +1,93 @@
+family,split,method,expected,static,empirical,hybrid,confidence,static_ns,profile_ns,expected_abstention,status
+point,development,point2,O(1),O(1),INCONCLUSIVE,O(1),INCONCLUSIVE,690056000,9639158700,false,ANALYZED
+point,development,point3,O(1),O(1),INCONCLUSIVE,O(1),INCONCLUSIVE,167767500,4700608700,false,ANALYZED
+point,development,point4,O(1),O(1),INCONCLUSIVE,O(1),INCONCLUSIVE,24174400,4071091100,false,ANALYZED
+point,development,point5,O(1),O(1),INCONCLUSIVE,O(1),INCONCLUSIVE,21629400,4319355500,false,ANALYZED
+constantLoop,development,constantLoop2,O(1),O(1),INCONCLUSIVE,O(1),INCONCLUSIVE,38810200,4308487100,false,ANALYZED
+constantLoop,development,constantLoop3,O(1),O(1),INCONCLUSIVE,O(1),INCONCLUSIVE,30065000,4324096500,false,ANALYZED
+constantLoop,development,constantLoop4,O(1),O(1),INCONCLUSIVE,O(1),INCONCLUSIVE,28658600,4291179100,false,ANALYZED
+constantLoop,development,constantLoop5,O(1),O(1),INCONCLUSIVE,O(1),INCONCLUSIVE,16192100,3218011000,false,ANALYZED
+scan,development,scan2,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,21353800,4027917800,false,ANALYZED
+scan,development,scan3,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,27908000,2973762200,false,ANALYZED
+scan,development,scan4,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,32597000,3045751800,false,ANALYZED
+scan,development,scan5,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,9363300,3082239700,false,ANALYZED
+reverse,development,reverse2,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,14730600,6967776400,false,ANALYZED
+reverse,development,reverse3,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,8155300,5517690200,false,ANALYZED
+reverse,development,reverse4,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,117785400,5224222500,false,ANALYZED
+reverse,development,reverse5,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,13934200,3358909700,false,ANALYZED
+search,development,search2,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,12290700,3411288700,false,ANALYZED
+search,development,search3,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,12735100,3736328400,false,ANALYZED
+search,development,search4,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,16178100,3945387400,false,ANALYZED
+search,development,search5,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,13853700,4234200200,false,ANALYZED
+jump,development,jump2,O(log n),O(log n),INCONCLUSIVE,O(log n),MODERATE EVIDENCE,11465700,3198656700,false,ANALYZED
+jump,development,jump3,O(log n),O(log n),INCONCLUSIVE,O(log n),INCONCLUSIVE,7349300,5427155400,false,ANALYZED
+jump,development,jump4,O(log n),O(log n),INCONCLUSIVE,O(log n),INCONCLUSIVE,64081600,3487792700,false,ANALYZED
+jump,development,jump5,O(log n),O(log n),INCONCLUSIVE,O(log n),INCONCLUSIVE,6395600,3097988300,false,ANALYZED
+pairs,development,pairs2,O(n^2),O(n^2),INCONCLUSIVE,O(n^2),MODERATE EVIDENCE,8721600,3551871200,false,ANALYZED
+pairs,development,pairs3,O(n^2),O(n^2),INCONCLUSIVE,O(n^2),MODERATE EVIDENCE,28596000,3331404900,false,ANALYZED
+pairs,development,pairs4,O(n^2),O(n^2),INCONCLUSIVE,O(n^2),MODERATE EVIDENCE,7095400,3101761500,false,ANALYZED
+pairs,development,pairs5,O(n^2),O(n^2),INCONCLUSIVE,O(n^2),MODERATE EVIDENCE,5907300,2843674100,false,ANALYZED
+triangle,development,triangle2,O(n^2),O(n^2),O(n^3),O(n^2),LOW CONFIDENCE,5879400,3100830100,false,ANALYZED
+triangle,development,triangle3,O(n^2),O(n^2),INCONCLUSIVE,O(n^2),MODERATE EVIDENCE,7784700,8421725300,false,ANALYZED
+triangle,development,triangle4,O(n^2),O(n^2),INCONCLUSIVE,O(n^2),MODERATE EVIDENCE,14628500,4729437000,false,ANALYZED
+triangle,development,triangle5,O(n^2),O(n^2),O(n^3),O(n^2),LOW CONFIDENCE,7104300,3938414700,false,ANALYZED
+mixed,development,mixed2,O(n log n),O(n log n),INCONCLUSIVE,O(n log n),MODERATE EVIDENCE,7785300,2931389700,false,ANALYZED
+mixed,development,mixed3,O(n log n),O(n log n),INCONCLUSIVE,O(n log n),LOW CONFIDENCE,7667800,3486091900,false,ANALYZED
+mixed,development,mixed4,O(n log n),O(n log n),INCONCLUSIVE,O(n log n),MODERATE EVIDENCE,7317100,2796656800,false,ANALYZED
+mixed,development,mixed5,O(n log n),O(n log n),INCONCLUSIVE,O(n log n),LOW CONFIDENCE,6752400,2833794700,false,ANALYZED
+triples,development,triples2,O(n^3),O(n^3),INCONCLUSIVE,O(n^3),MODERATE EVIDENCE,7195500,3774499700,false,ANALYZED
+triples,development,triples3,O(n^3),O(n^3),O(n^3),O(n^3),MODERATE EVIDENCE,12386200,3884787200,false,ANALYZED
+triples,development,triples4,O(n^3),O(n^3),INCONCLUSIVE,O(n^3),MODERATE EVIDENCE,5786500,3133956300,false,ANALYZED
+triples,development,triples5,O(n^3),O(n^3),INCONCLUSIVE,O(n^3),MODERATE EVIDENCE,7865500,3577620200,false,ANALYZED
+membership,development,membership2,O(n^2),O(n^2),O(n),O(n^2),LOW CONFIDENCE,9617400,3587504300,false,ANALYZED
+membership,development,membership3,O(n^2),O(n^2),INCONCLUSIVE,O(n^2),INCONCLUSIVE,6668300,3449630600,false,ANALYZED
+membership,development,membership4,O(n^2),O(n^2),O(n),O(n^2),LOW CONFIDENCE,10208600,3229103800,false,ANALYZED
+membership,development,membership5,O(n^2),O(n^2),INCONCLUSIVE,O(n^2),INCONCLUSIVE,9091400,3487889100,false,ANALYZED
+sort,development,sort2,O(n log n),O(n log n),O(log n),O(n log n),LOW CONFIDENCE,9223800,3485594100,false,ANALYZED
+sort,development,sort3,O(n log n),O(n log n),O(log n),O(n log n),LOW CONFIDENCE,5025400,3237364100,false,ANALYZED
+sort,development,sort4,O(n log n),O(n log n),INCONCLUSIVE,O(n log n),INCONCLUSIVE,5492000,2981281700,false,ANALYZED
+sort,development,sort5,O(n log n),O(n log n),O(log n),O(n log n),LOW CONFIDENCE,5411400,3265774700,false,ANALYZED
+halve,development,halve2,O(log n),O(log n),INCONCLUSIVE,O(log n),INCONCLUSIVE,7688700,3726134500,false,ANALYZED
+halve,development,halve3,O(log n),O(log n),INCONCLUSIVE,O(log n),INCONCLUSIVE,8672100,2913505800,false,ANALYZED
+halve,development,halve4,O(log n),O(log n),INCONCLUSIVE,O(log n),INCONCLUSIVE,6136500,3170954200,false,ANALYZED
+halve,development,halve5,O(log n),O(log n),INCONCLUSIVE,O(log n),INCONCLUSIVE,7424100,3344543300,false,ANALYZED
+split,development,split2,O(n),O(n),O(n),O(n),MODERATE EVIDENCE,5628100,3060149900,false,ANALYZED
+split,development,split3,O(n),O(n),INCONCLUSIVE,O(n),INCONCLUSIVE,6687400,3057077000,false,ANALYZED
+split,development,split4,O(n),O(n),INCONCLUSIVE,O(n),INCONCLUSIVE,5409900,3190439700,false,ANALYZED
+split,development,split5,O(n),O(n),O(log n),O(n),LOW CONFIDENCE,6155000,2808646300,false,ANALYZED
+mergeWork,validation,mergeWork2,O(n log n),O(n log n),INCONCLUSIVE,O(n log n),MODERATE EVIDENCE,6848700,3647241600,false,ANALYZED
+mergeWork,validation,mergeWork3,O(n log n),O(n log n),INCONCLUSIVE,O(n log n),MODERATE EVIDENCE,5307200,3108275900,false,ANALYZED
+mergeWork,validation,mergeWork4,O(n log n),O(n log n),INCONCLUSIVE,O(n log n),MODERATE EVIDENCE,5049600,3362715900,false,ANALYZED
+mergeWork,validation,mergeWork5,O(n log n),O(n log n),O(n log n),O(n log n),MODERATE EVIDENCE,5370600,4082872900,false,ANALYZED
+window,validation,window2,O(n),O(n),INCONCLUSIVE,O(n),LOW CONFIDENCE,6269100,3553072700,false,ANALYZED
+window,validation,window3,O(n),O(n),INCONCLUSIVE,O(n),LOW CONFIDENCE,6235900,3034208400,false,ANALYZED
+window,validation,window4,O(n),O(n),INCONCLUSIVE,O(n),LOW CONFIDENCE,5277900,2788775800,false,ANALYZED
+window,validation,window5,O(n),O(n),INCONCLUSIVE,O(n),LOW CONFIDENCE,5545900,3163864500,false,ANALYZED
+converge,validation,converge2,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,9138300,3277165300,false,ANALYZED
+converge,validation,converge3,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,8862300,3370900000,false,ANALYZED
+converge,validation,converge4,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,6913900,3690890800,false,ANALYZED
+converge,validation,converge5,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,4943700,3021248800,false,ANALYZED
+stack,validation,stack2,O(n),O(n),O(n),O(n),MODERATE EVIDENCE,6459500,3171137200,false,ANALYZED
+stack,validation,stack3,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,12603100,2811514600,false,ANALYZED
+stack,validation,stack4,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,6156200,2752662400,false,ANALYZED
+stack,validation,stack5,O(n),O(n),O(n),O(n),MODERATE EVIDENCE,5515700,2929425800,false,ANALYZED
+whileScan,validation,whileScan2,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,7196900,2725025500,false,ANALYZED
+whileScan,validation,whileScan3,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,6830900,2843548600,false,ANALYZED
+whileScan,validation,whileScan4,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,6767100,2642685500,false,ANALYZED
+whileScan,validation,whileScan5,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,9416500,3100603500,false,ANALYZED
+dynamic,validation,dynamic2,O(n),UNKNOWN,INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,6223600,2960786000,true,PARTIAL
+dynamic,validation,dynamic3,O(n),UNKNOWN,INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,5118700,2728844700,true,PARTIAL
+dynamic,validation,dynamic4,O(n),UNKNOWN,INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,4840600,2788900700,true,PARTIAL
+dynamic,validation,dynamic5,O(n),UNKNOWN,INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,5511500,2814292800,true,PARTIAL
+histogram,holdout,histogram,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,32196400,2684235300,false,ANALYZED
+histogram,holdout,histogramPeak,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,3947300,2710009500,false,ANALYZED
+binary,holdout,binaryLocate,O(log n),UNKNOWN,INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,4258400,2832200000,true,PARTIAL
+binary,holdout,binaryUpper,O(log n),UNKNOWN,INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,2262000,2813429400,true,PARTIAL
+rotation,holdout,rotate,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,2647000,2805060600,false,ANALYZED
+rotation,holdout,rotateRight,O(n),UNKNOWN,INCONCLUSIVE,INCONCLUSIVE,INCONCLUSIVE,2135400,2648832600,true,PARTIAL
+evaluation,holdout,polynomial,O(n^2),O(n^2),O(n^2),O(n^2),MODERATE EVIDENCE,2393000,2884876700,false,ANALYZED
+evaluation,holdout,horner,O(n),O(n),INCONCLUSIVE,O(n),MODERATE EVIDENCE,3776900,3329874600,false,ANALYZED
+ends,holdout,endpoints,O(1),O(1),INCONCLUSIVE,O(1),INCONCLUSIVE,2733800,2733581500,false,ANALYZED
+ends,holdout,swapEnds,O(1),O(1),INCONCLUSIVE,O(1),INCONCLUSIVE,1984600,2659746000,false,ANALYZED
+selection,holdout,selection,O(n^2),UNKNOWN,O(n^2),O(n^2),LOW CONFIDENCE,2231500,2995307800,true,PARTIAL
+selection,holdout,selectionMax,O(n^2),O(n^2),INCONCLUSIVE,O(n^2),MODERATE EVIDENCE,2643100,2941651500,false,ANALYZED

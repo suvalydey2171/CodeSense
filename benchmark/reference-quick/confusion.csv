@@ -1,0 +1,84 @@
+split,signal,expected,predicted,count
+all,static,O(1),O(1),10
+all,static,O(log n),O(log n),8
+all,static,O(log n),UNKNOWN,2
+all,static,O(n log n),O(n log n),12
+all,static,O(n),O(n),31
+all,static,O(n),UNKNOWN,10
+all,static,O(n^2),O(n^2),14
+all,static,O(n^2),UNKNOWN,1
+all,static,O(n^3),O(n^3),4
+all,empirical,O(1),INCONCLUSIVE,10
+all,empirical,O(log n),INCONCLUSIVE,10
+all,empirical,O(n log n),INCONCLUSIVE,6
+all,empirical,O(n log n),O(n log n),6
+all,empirical,O(n),INCONCLUSIVE,12
+all,empirical,O(n),O(n log n),9
+all,empirical,O(n),O(n),20
+all,empirical,O(n^2),INCONCLUSIVE,4
+all,empirical,O(n^2),O(n^2),10
+all,empirical,O(n^2),O(n^3),1
+all,empirical,O(n^3),INCONCLUSIVE,3
+all,empirical,O(n^3),O(n^3),1
+all,hybrid,O(1),O(1),10
+all,hybrid,O(log n),INCONCLUSIVE,2
+all,hybrid,O(log n),O(log n),8
+all,hybrid,O(n log n),O(n log n),12
+all,hybrid,O(n),INCONCLUSIVE,2
+all,hybrid,O(n),O(n log n),4
+all,hybrid,O(n),O(n),35
+all,hybrid,O(n^2),O(n^2),15
+all,hybrid,O(n^3),O(n^3),4
+development,static,O(1),O(1),8
+development,static,O(log n),O(log n),8
+development,static,O(n log n),O(n log n),8
+development,static,O(n),O(n),16
+development,static,O(n^2),O(n^2),12
+development,static,O(n^3),O(n^3),4
+development,empirical,O(1),INCONCLUSIVE,8
+development,empirical,O(log n),INCONCLUSIVE,8
+development,empirical,O(n log n),INCONCLUSIVE,5
+development,empirical,O(n log n),O(n log n),3
+development,empirical,O(n),INCONCLUSIVE,2
+development,empirical,O(n),O(n log n),4
+development,empirical,O(n),O(n),10
+development,empirical,O(n^2),INCONCLUSIVE,3
+development,empirical,O(n^2),O(n^2),8
+development,empirical,O(n^2),O(n^3),1
+development,empirical,O(n^3),INCONCLUSIVE,3
+development,empirical,O(n^3),O(n^3),1
+development,hybrid,O(1),O(1),8
+development,hybrid,O(log n),O(log n),8
+development,hybrid,O(n log n),O(n log n),8
+development,hybrid,O(n),O(n),16
+development,hybrid,O(n^2),O(n^2),12
+development,hybrid,O(n^3),O(n^3),4
+holdout,static,O(1),O(1),2
+holdout,static,O(log n),UNKNOWN,2
+holdout,static,O(n),O(n),3
+holdout,static,O(n),UNKNOWN,2
+holdout,static,O(n^2),O(n^2),2
+holdout,static,O(n^2),UNKNOWN,1
+holdout,empirical,O(1),INCONCLUSIVE,2
+holdout,empirical,O(log n),INCONCLUSIVE,2
+holdout,empirical,O(n),INCONCLUSIVE,1
+holdout,empirical,O(n),O(n log n),1
+holdout,empirical,O(n),O(n),3
+holdout,empirical,O(n^2),INCONCLUSIVE,1
+holdout,empirical,O(n^2),O(n^2),2
+holdout,hybrid,O(1),O(1),2
+holdout,hybrid,O(log n),INCONCLUSIVE,2
+holdout,hybrid,O(n),O(n),5
+holdout,hybrid,O(n^2),O(n^2),3
+validation,static,O(n log n),O(n log n),4
+validation,static,O(n),O(n),12
+validation,static,O(n),UNKNOWN,8
+validation,empirical,O(n log n),INCONCLUSIVE,1
+validation,empirical,O(n log n),O(n log n),3
+validation,empirical,O(n),INCONCLUSIVE,9
+validation,empirical,O(n),O(n log n),4
+validation,empirical,O(n),O(n),7
+validation,hybrid,O(n log n),O(n log n),4
+validation,hybrid,O(n),INCONCLUSIVE,2
+validation,hybrid,O(n),O(n log n),4
+validation,hybrid,O(n),O(n),14

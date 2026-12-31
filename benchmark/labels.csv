@@ -1,0 +1,93 @@
+family_id,variant_id,split,method,expected,static_abstention
+point,2,development,point2,O(1),false
+point,3,development,point3,O(1),false
+point,4,development,point4,O(1),false
+point,5,development,point5,O(1),false
+constantLoop,2,development,constantLoop2,O(1),false
+constantLoop,3,development,constantLoop3,O(1),false
+constantLoop,4,development,constantLoop4,O(1),false
+constantLoop,5,development,constantLoop5,O(1),false
+scan,2,development,scan2,O(n),false
+scan,3,development,scan3,O(n),false
+scan,4,development,scan4,O(n),false
+scan,5,development,scan5,O(n),false
+reverse,2,development,reverse2,O(n),false
+reverse,3,development,reverse3,O(n),false
+reverse,4,development,reverse4,O(n),false
+reverse,5,development,reverse5,O(n),false
+search,2,development,search2,O(n),false
+search,3,development,search3,O(n),false
+search,4,development,search4,O(n),false
+search,5,development,search5,O(n),false
+jump,2,development,jump2,O(log n),false
+jump,3,development,jump3,O(log n),false
+jump,4,development,jump4,O(log n),false
+jump,5,development,jump5,O(log n),false
+pairs,2,development,pairs2,O(n^2),false
+pairs,3,development,pairs3,O(n^2),false
+pairs,4,development,pairs4,O(n^2),false
+pairs,5,development,pairs5,O(n^2),false
+triangle,2,development,triangle2,O(n^2),false
+triangle,3,development,triangle3,O(n^2),false
+triangle,4,development,triangle4,O(n^2),false
+triangle,5,development,triangle5,O(n^2),false
+mixed,2,development,mixed2,O(n log n),false
+mixed,3,development,mixed3,O(n log n),false
+mixed,4,development,mixed4,O(n log n),false
+mixed,5,development,mixed5,O(n log n),false
+triples,2,development,triples2,O(n^3),false
+triples,3,development,triples3,O(n^3),false
+triples,4,development,triples4,O(n^3),false
+triples,5,development,triples5,O(n^3),false
+membership,2,development,membership2,O(n^2),false
+membership,3,development,membership3,O(n^2),false
+membership,4,development,membership4,O(n^2),false
+membership,5,development,membership5,O(n^2),false
+sort,2,development,sort2,O(n log n),false
+sort,3,development,sort3,O(n log n),false
+sort,4,development,sort4,O(n log n),false
+sort,5,development,sort5,O(n log n),false
+halve,2,development,halve2,O(log n),false
+halve,3,development,halve3,O(log n),false
+halve,4,development,halve4,O(log n),false
+halve,5,development,halve5,O(log n),false
+split,2,development,split2,O(n),false
+split,3,development,split3,O(n),false
+split,4,development,split4,O(n),false
+split,5,development,split5,O(n),false
+mergeWork,2,validation,mergeWork2,O(n log n),false
+mergeWork,3,validation,mergeWork3,O(n log n),false
+mergeWork,4,validation,mergeWork4,O(n log n),false
+mergeWork,5,validation,mergeWork5,O(n log n),false
+window,2,validation,window2,O(n),false
+window,3,validation,window3,O(n),false
+window,4,validation,window4,O(n),false
+window,5,validation,window5,O(n),false
+converge,2,validation,converge2,O(n),false
+converge,3,validation,converge3,O(n),false
+converge,4,validation,converge4,O(n),false
+converge,5,validation,converge5,O(n),false
+stack,2,validation,stack2,O(n),false
+stack,3,validation,stack3,O(n),false
+stack,4,validation,stack4,O(n),false
+stack,5,validation,stack5,O(n),false
+whileScan,2,validation,whileScan2,O(n),false
+whileScan,3,validation,whileScan3,O(n),false
+whileScan,4,validation,whileScan4,O(n),false
+whileScan,5,validation,whileScan5,O(n),false
+dynamic,2,validation,dynamic2,O(n),true
+dynamic,3,validation,dynamic3,O(n),true
+dynamic,4,validation,dynamic4,O(n),true
+dynamic,5,validation,dynamic5,O(n),true
+histogram,1,holdout,histogram,O(n),false
+histogram,2,holdout,histogramPeak,O(n),false
+binary,1,holdout,binaryLocate,O(log n),true
+binary,2,holdout,binaryUpper,O(log n),true
+rotation,1,holdout,rotate,O(n),false
+rotation,2,holdout,rotateRight,O(n),true
+evaluation,1,holdout,polynomial,O(n^2),false
+evaluation,2,holdout,horner,O(n),false
+ends,1,holdout,endpoints,O(1),false
+ends,2,holdout,swapEnds,O(1),false
+selection,1,holdout,selection,O(n^2),true
+selection,2,holdout,selectionMax,O(n^2),false

@@ -25,9 +25,21 @@ produces the dimension `values` for `values.length`.
 | Nested `i<n`, `j<i` | O(n²) | The inner bound uses the proven outer induction bound. |
 | `if` / `else` | Worst-case branch | Both paths are represented; the more costly path determines the estimate. |
 
+Two independent nested doubling loops starting at 1 give `O((log(n))^2)`.
+A linear scan enclosing a doubling loop gives `O(n * log(n))`.
+If the outer counter doubles and the inner scan runs up to that counter,
+the analyzer gives a conservative O(n log n) bound. A tighter O(n) bound
+requires summing the geometric series.
+
+The analyzer assumes nonnegative size parameters and arithmetic without
+overflow. Direct changes to the counter or bound variable inside the body
+prevent inference. Changes through aliases can still escape detection.
+
 For increasing loops, the start must be a non-negative integer literal. A start
-from another parameter is not currently proven. `while`, `do-while`, enhanced
-`for`, division/subtraction in bounds, variable steps, and unresolved method
+from another parameter is not currently proven. The CLI accepts enhanced
+`for` over an array parameter and a block-bodied `while (i < limit)` immediately
+after a zero initialization, ending in an unconditional positive constant
+increment. Other while shapes, `do-while`, division/subtraction in bounds, variable steps, and unresolved method
 calls do not get guessed bounds. They return PARTIAL or UNKNOWN with an
 explanation. The analysis estimates asymptotic time; constant-factor changes
 such as `i++` to `i+=2` intentionally keep the same O(n) output. Use the
@@ -37,10 +49,10 @@ count.
 Branches use worst-case composition. Early exits are retained in the IR but do
 not reduce the worst-case estimate. Unknown loop bounds and unresolved calls
 produce `UNKNOWN` costs and a PARTIAL or UNKNOWN status instead of a guessed
-number. At this milestone, `while` and `do-while` bounds are not inferred
-because pre-loop induction state is not yet proven. Call summaries, recursion,
-library cost models, auxiliary-space estimates and relationship constraints
-between dimensions remain future work.
+number. The original no-argument analyzer keeps its M1 rules. Call summaries, recursion,
+library cost models and selected amortized patterns are available in the
+[extended CLI analyzer](hybrid.md). Its auxiliary-space rules cover selected
+arrays, call stacks and scratch storage. Relationships between dimensions remain open.
 
 The planned IR design checkpoint also has a minimal Python adapter spike. Run
 its tests with `python -m unittest scripts.test_python_ir_spike`; it emits the

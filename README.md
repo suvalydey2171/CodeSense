@@ -1,15 +1,63 @@
 # CodeSense
-### A Hybrid Static and Empirical Code Complexity Analyzer
 
-**CodeSense** is a code analysis tool that estimates the time and auxiliary space complexity of individual functions by combining **static code analysis** with **empirical performance profiling**.
+[![Build](https://github.com/suvalydey2171/CodeSense/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/suvalydey2171/CodeSense/actions/workflows/build.yml)
+![JDK 25](https://img.shields.io/badge/JDK-25-176952)
+![Maven Wrapper](https://img.shields.io/badge/Maven-Wrapper-B32D54)
 
-Static analysis examines a program's structure to estimate its algorithmic complexity. Empirical profiling observes how a program behaves when executed with inputs of increasing size. CodeSense combines both, explains potential inefficiencies, and identifies cases where static predictions and observed behaviour disagree.
+CodeSense estimates the worst-case time and auxiliary space of a Java method.
+It can also run that method on increasing input sizes and compare its source
+bound with timing, loop activity and allocation measurements.
 
-> **Core idea:** Don't just inspect what the code appears to do. Measure how its behaviour scales, compare both sources of evidence, and explain the result.
+[Testing walkthrough](docs/checking-codesense.md) · [Supported Java patterns](docs/m1-static-analyzer.md) · [Profiler](docs/m2-profiler.md) · [Hybrid reports](docs/hybrid.md) · [Benchmark results](#results)
 
-CodeSense is *written in* Java and *analyzes* Java first. Python and C++ analysis are planned as later language adapters.
+## Quick start
 
----
+Use JDK 25 and open PowerShell in the repository root. The Maven Wrapper
+builds the CLI and runs the Java tests. The first command after the build
+analyzes [a linear scan with a doubling inner loop](examples/ComplexityExamples.java)
+without running it.
+
+```powershell
+.\mvnw.cmd -B verify
+$cli = 'cli/target/codesense-cli-0.1.0-SNAPSHOT.jar'
+java -jar $cli analyze examples/ComplexityExamples.java --method=mixed
+```
+
+```text
+Method: long mixed(int[])
+Time:   O(a * log(a))
+Auxiliary space: O(1)
+Status: ANALYZED
+```
+
+Here `a` means the array length. To measure the same method, run the following
+commands. Both `hybrid` and `profile` execute code with your permissions.
+Use trusted inputs only.
+
+```powershell
+java -jar $cli hybrid examples/ComplexityExamples.java --method=mixed --sizes=4096,8192,16384,32768,65536,131072 --warmups=10 --repetitions=15 --output=target/demo
+Invoke-Item target/demo/index.html
+```
+
+On macOS or Linux, use `./mvnw -B verify`, set `cli=cli/target/codesense-cli-0.1.0-SNAPSHOT.jar`,
+and open `target/demo/index.html` in your browser.
+
+## Reading the report
+
+In this run the source and backward jumps agreed on O(n log n), while the
+timing fit selected O(n²). CodeSense kept the source bound and flagged the
+disagreement. Each dot is a median across 15 calls. Your timings may vary.
+
+<img src="docs/report-preview.png" width="720" alt="CodeSense report for mixed showing low confidence, runtime and backward-jump graphs, and the measurement table">
+
+Try these other methods in [ProfileTarget.java](examples/ProfileTarget.java).
+The sections below describe the full design, including planned features.
+
+| Example | Static time | What to look for when profiling |
+|---|---|---|
+| `sum` | O(n) | Doubling the length doubles the loop count. |
+| `inversions` | O(n²) | Each element is compared with all earlier elements. |
+| `isSorted` | O(n) | Sorted input requires a full scan. A descending pair can end it immediately. |
 
 ## 1. Problem Statement
 
@@ -86,9 +134,10 @@ The profiler executes trusted programs on inputs of increasing size and collects
 
 | Run | Instrumentation | Purpose |
 |---|---|---|
-| A | Enabled | Observed event counts and library receiver data |
+| A | ASM agent | Taken backward jumps and ordinary method calls |
 | B | Disabled | Execution time (repetitions, warm-up, median, noise estimate) |
-| C | Disabled or lightweight | Allocation and memory behaviour |
+| C | JVM allocation counters | Thread allocation and retained heap change |
+| D | Heap sampler | Approximate peak heap and baseline |
 
 #### A. Instrumented operation counts
 
@@ -123,7 +172,7 @@ Memory is reported as separate metrics, never collapsed into a single "space" nu
 
 1. **Allocation volume:** per-thread allocated bytes (reliable, low noise).
 2. **Approximate peak JVM heap usage:** sampled, so short-lived peaks can be missed; labelled approximate.
-3. **Process memory:** measured separately, if available.
+3. **Retained heap change:** signed difference after requesting garbage collection. Process memory reporting is planned.
 
 Static auxiliary space complexity is a theoretical property, reported separately from all three. Heap usage includes implementation and runtime overhead and is not itself a space complexity.
 
@@ -145,7 +194,7 @@ Candidate growth models:
 
 - **Polynomial/logarithmic candidates:** geometric ladder, e.g. n = 2⁶ … 2²⁰, stopped early at the time limit.
 - **Exponential candidates:** a separate ladder with small linear steps (e.g. n = 10 … 30) and a timeout. The model is tested by checking whether log(T) grows linearly in n.
-- The ladder is chosen from the static result (e.g. a branching recursion without memoization triggers the exponential ladder) or adaptively by running until the budget is reached.
+- M2 accepts `--sizes=geometric`, `--sizes=small` or a comma-separated list. Automatic selection from the static result or a runtime budget is planned.
 
 **Fitting procedure**
 
@@ -283,11 +332,11 @@ Costs are a dedicated symbolic type, not strings. A cost is a **normalized sum o
 | Function calls | Substitute the callee's cost summary, mapping argument sizes |
 | Dependent loops | Symbolic summation, then simplification |
 
-**Simplification with several variables.** There is no total order between `n` and `m`, so "take the max" is not generally valid. A term is dropped only if another term dominates it in *every* variable. For example, `n² + n → n²`, but `n·m + n` stays as `n·m + n` unless a constraint such as `m ≥ 1` is declared, in which case `n` is dominated.
+**Simplification with several variables.** There is no total order between `n` and `m`, so "take the max" is not generally valid. A term is dropped only if another term dominates it in *every* variable. For example, `n² + n → n²`. M0 assumes independent positive dimensions, so `n·m + n → n·m`. For each dimension a higher polynomial power dominates any fixed logarithmic power. Terms such as `n + m` remain separate.
 
 UNKNOWN absorbs: any sum or product containing an unresolved cost remains unresolved and drives the PARTIAL/UNKNOWN status.
 
-The algebra is implemented in-house (add, multiply, max, summation, simplify) rather than via an external CAS.
+M0 implements addition, multiplication, worst-case choice, substitution and simplification. General symbolic summation and static exponential terms remain planned.
 
 ### 4.4 Input Specification
 
@@ -322,9 +371,9 @@ The harness is the component that actually runs analyzed code. It:
 
 - Loads the target class and invokes the method via reflection or a generated runner
 - Builds inputs from the input specification, using per-type generators (`int[]`, `String`, `List<Integer>`, `int`) and **fixed seeds**
-- **Copies inputs for every trial**, so mutating functions (e.g. in-place sort) are not measured on already-processed data
-- Supports distributions: random, sorted, reverse-sorted, best-case and adversarial where identifiable
-- Runs each input size in a **fresh JVM**, in the three measurement modes (A: instrumented counts, B: timing, C: memory), each with a hard timeout
+- Generates fresh inputs for every trial so mutating methods receive unprocessed data
+- Supports random, sorted, reverse-sorted and equal-value sequences
+- Starts four JVMs per size, one per measurement mode, each with its own timeout
 - Attaches the ASM agent only for Run A
 - Records the environment (JDK version, JVM flags, hardware) with every result
 
@@ -393,12 +442,7 @@ build/run instructions and the supported subset. A standard-library-only
 [Python AST adapter spike](scripts/python_ir_spike.py) checks that Python blocks,
 loops, conditionals and calls can use the same IR shape.
 
-**Current M2 implementation note:** the profiler now runs timing and memory
-measurements in separate fresh JVMs over one input-size dimension, writes raw
-CSV results, fits a small set of candidate growth curves, and counts backward
-branches and method calls in a separate ASM-instrumented run. Broader input
-distributions remain future M2 work. See
-[the M2 guide](docs/m2-profiler.md) for a working example.
+The [M2 guide](docs/m2-profiler.md) covers the implemented generators, independent fits, raw CSV format and limitations.
 
 **M2: Empirical Profiler**
 - Profiler harness (reflection runner, input generators, fresh-JVM execution)
@@ -439,7 +483,7 @@ distributions remain future M2 work. See
 
 ## 7. Benchmarking and Evaluation
 
-CodeSense is evaluated on a labelled suite of approximately 80 to 100 implementations covering:
+CodeSense has a local suite of [92 labelled Java methods](benchmark/labels.csv) covering:
 
 - Constant, logarithmic, linear and linearithmic algorithms
 - Quadratic and cubic algorithms
@@ -451,13 +495,13 @@ CodeSense is evaluated on a labelled suite of approximately 80 to 100 implementa
 
 It also includes cases where the correct output is `UNKNOWN`, `PARTIAL` or `INCONCLUSIVE`, and measures whether the tool abstains correctly.
 
-**Avoiding leakage.** The suite mixes independently written solutions with deliberately varied code (renamed variables, loops rewritten as `while`, equivalent helper extraction). External code is used only where licensing permits.
+**Avoiding leakage.** The first 80 methods are closely related synthetic variants across 20 families. A separate 12 methods cover six additional families. Every family stays within one split.
 
 ### Methodology
 
 Each benchmark entry carries a `family_id` (the algorithmic template) and a `variant_id` (renamings, loop rewrites, helper extraction, equivalent implementations). The dataset is split **by family, not by individual program**: all variants of a template go into the same split. This prevents renamed copies of a development example from inflating held-out results.
 
-The splits are a development set, a validation set, and an untouched held-out test set. The held-out set consists of whole families never examined while writing or tuning analysis rules, and where possible contains structurally distinct implementations.
+The development and validation sets informed implementation changes. The local holdout was written after freezing the rules. All three sets were authored in this project. The holdout has now been inspected, so future tuning needs a new independent evaluation.
 
 ### Metrics
 
@@ -473,10 +517,30 @@ No accuracy figure is claimed until it has been measured on the actual benchmark
 
 | Metric | Static only | Empirical only | Hybrid |
 |---|---|---|---|
-| Accuracy (held-out) | *to be measured* | *to be measured* | *to be measured* |
-| Inconclusive rate | *to be measured* | *to be measured* | *to be measured* |
-| High-confidence accuracy | n/a | *to be measured* | *to be measured* |
-| Median analysis latency | *to be measured* | *to be measured* | *to be measured* |
+| Exact matches, all splits | 84/92 | 7/92 | 85/92 |
+| No estimate, all splits | 8/92 | 77/92 | 7/92 |
+| Exact matches, previously inspected holdout | 8/12 | 2/12 | 9/12 |
+
+These local regression results come from the December 31, 2026 run on
+Windows 11 with JDK 25.0.5.0.3. Static analysis took a median 7.15 ms per
+method. Profiling took 3.19 s including JVM starts. Each size and mode
+ran in a separate JVM. Other work on the machine can affect timings.
+
+The empirical column scores timing alone. For `selection`, static analysis
+abstained and the timing fit supplied the correct O(n²) estimate with low
+confidence. This single case accounts for the difference in exact matches.
+Timing abstained on 77 methods. Branch counts inform confidence, and an
+inconclusive confidence label can accompany a static estimate. These synthetic
+families have informed development, so this run cannot establish accuracy
+on unseen code.
+
+Run `.\benchmark\run.ps1 -Mode full` with Python 3 and JDK 25 or inspect the
+[reference predictions](benchmark/reference-full/predictions.csv),
+[confusion matrices](benchmark/reference-full/confusion.csv),
+[paired distributions](benchmark/reference-full/distribution-check.csv) and
+[library measurements](benchmark/reference-full/library.csv).
+The historical [quick run](benchmark/reference-quick/predictions.csv) predates
+the array and while-loop changes and used shared-JVM timing.
 
 ---
 
@@ -559,7 +623,7 @@ A language-independent analysis platform connecting compiler design, data struct
 
 ---
 
-**Project status:** Planned / Initial development
+**Project status:** M0–M4 Java CLI preview and local benchmark available.
 **Analyzer implementation language:** Java
 **First analyzed language:** Java; Python and C++ next
 **Category:** Developer Tools · Static Analysis · Algorithm Engineering · Performance Profiling

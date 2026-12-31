@@ -1,0 +1,55 @@
+split,signal,label,precision,recall
+all,static,O(1),1.0,1.0
+all,static,O(log n),1.0,0.8
+all,static,O(n log n),1.0,1.0
+all,static,O(n),1.0,0.7560975609756098
+all,static,O(n^2),1.0,0.9333333333333333
+all,static,O(n^3),1.0,1.0
+all,empirical,O(1),,0.0
+all,empirical,O(log n),,0.0
+all,empirical,O(n log n),0.4,0.5
+all,empirical,O(n),1.0,0.4878048780487805
+all,empirical,O(n^2),1.0,0.6666666666666666
+all,empirical,O(n^3),0.5,0.25
+all,hybrid,O(1),1.0,1.0
+all,hybrid,O(log n),1.0,0.8
+all,hybrid,O(n log n),0.75,1.0
+all,hybrid,O(n),1.0,0.8536585365853658
+all,hybrid,O(n^2),1.0,1.0
+all,hybrid,O(n^3),1.0,1.0
+development,static,O(1),1.0,1.0
+development,static,O(log n),1.0,1.0
+development,static,O(n log n),1.0,1.0
+development,static,O(n),1.0,1.0
+development,static,O(n^2),1.0,1.0
+development,static,O(n^3),1.0,1.0
+development,empirical,O(1),,0.0
+development,empirical,O(log n),,0.0
+development,empirical,O(n log n),0.42857142857142855,0.375
+development,empirical,O(n),1.0,0.625
+development,empirical,O(n^2),1.0,0.6666666666666666
+development,empirical,O(n^3),0.5,0.25
+development,hybrid,O(1),1.0,1.0
+development,hybrid,O(log n),1.0,1.0
+development,hybrid,O(n log n),1.0,1.0
+development,hybrid,O(n),1.0,1.0
+development,hybrid,O(n^2),1.0,1.0
+development,hybrid,O(n^3),1.0,1.0
+holdout,static,O(1),1.0,1.0
+holdout,static,O(log n),,0.0
+holdout,static,O(n),1.0,0.6
+holdout,static,O(n^2),1.0,0.6666666666666666
+holdout,empirical,O(1),,0.0
+holdout,empirical,O(log n),,0.0
+holdout,empirical,O(n),1.0,0.6
+holdout,empirical,O(n^2),1.0,0.6666666666666666
+holdout,hybrid,O(1),1.0,1.0
+holdout,hybrid,O(log n),,0.0
+holdout,hybrid,O(n),1.0,1.0
+holdout,hybrid,O(n^2),1.0,1.0
+validation,static,O(n log n),1.0,1.0
+validation,static,O(n),1.0,0.6
+validation,empirical,O(n log n),0.42857142857142855,0.75
+validation,empirical,O(n),1.0,0.35
+validation,hybrid,O(n log n),0.5,1.0
+validation,hybrid,O(n),1.0,0.7
